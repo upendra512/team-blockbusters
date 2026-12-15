@@ -11,13 +11,25 @@ const SSE_BASE =
     ? `${(process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "")}/api`
     : "/api";
 
+async function responseError(res: Response): Promise<Error> {
+  const fallback = `Request failed with status ${res.status}`;
+  const body = await res.text();
+  if (!body) return new Error(fallback);
+  try {
+    const parsed = JSON.parse(body) as { detail?: string; error?: string; message?: string };
+    return new Error(parsed.detail || parsed.error || parsed.message || fallback);
+  } catch {
+    return new Error(body);
+  }
+}
+
 export async function sendChatMessage(message: string, sessionId: string) {
   const res = await fetch(`${BASE}/chat/message`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, session_id: sessionId }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await responseError(res);
   return res.json() as Promise<{
     reply: string;
     session_id: string;
@@ -32,7 +44,7 @@ export async function fetchQuotes(intent: ShipmentIntent) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(intent),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await responseError(res);
   return res.json() as Promise<{
     quotes: CarrierQuote[];
     market_data: LiveMarketData;
@@ -85,7 +97,7 @@ export async function createEscrow(
       shipment_intent: shipmentIntent,
     }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await responseError(res);
   return res.json();
 }
 
@@ -105,7 +117,7 @@ export async function submitDelivery(
       negotiation_result: negotiationResult,
     }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await responseError(res);
   return res.json();
 }
 
@@ -127,6 +139,6 @@ export async function verifyAndRelease(
       market_data: marketData,
     }),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) throw await responseError(res);
   return res.json();
 }
