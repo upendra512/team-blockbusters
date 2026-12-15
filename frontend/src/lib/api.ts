@@ -8,7 +8,7 @@ const BASE = "/api";
 // SSE bypasses the Next.js rewrite proxy directly to avoid response buffering issues.
 const SSE_BASE =
   typeof window !== "undefined"
-    ? (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000") + "/api"
+    ? `${(process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "")}/api`
     : "/api";
 
 export async function sendChatMessage(message: string, sessionId: string) {
