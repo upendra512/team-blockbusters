@@ -35,8 +35,11 @@ async function fetchAlgoRate(): Promise<number> {
       "https://api.coingecko.com/api/v3/simple/price?ids=algorand&vs_currencies=inr",
       { next: { revalidate: 60 } }
     );
+    if (!r.ok) throw new Error(`CoinGecko returned ${r.status}`);
     const d = await r.json();
-    return d.algorand.inr;
+    const rate = Number(d?.algorand?.inr);
+    if (!Number.isFinite(rate) || rate <= 0) throw new Error("Invalid ALGO/INR rate");
+    return rate;
   } catch { return 49.48; }
 }
 
