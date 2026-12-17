@@ -35,7 +35,7 @@ async function fetchAlgoRate(): Promise<number> {
   try {
     const r = await fetch(
       "https://api.coingecko.com/api/v3/simple/price?ids=algorand&vs_currencies=inr",
-      { next: { revalidate: 60 } }
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }
     );
     if (!r.ok) throw new Error(`CoinGecko returned ${r.status}`);
     const d = await r.json();
