@@ -14,7 +14,6 @@ function extractDraft(msgs: Msg[]): Partial<ShipmentIntent> {
   const pins = text.match(/\b[1-9][0-9]{5}\b/g) ?? [];
   const kgs  = text.match(/(\d+(?:\.\d+)?)\s*kg/i);
   const biz  = /business|commercial|b2b/i.test(text);
-  const bugdet = text.match(/₹\s*(\d+)|(\d+)\s*(?:rs|inr|rupees)/i);
   return {
     origin_pincode:      pins[0],
     destination_pincode: pins[1],
@@ -24,8 +23,11 @@ function extractDraft(msgs: Msg[]): Partial<ShipmentIntent> {
   };
 }
 function budgetFromText(t: string): number | undefined {
-  const m = t.match(/budget[^₹\d]*₹?\s*(\d+)/i) || t.match(/(\d+)\s*(?:rs|inr)/i);
-  return m ? parseInt(m[1]) : undefined;
+  const m = t.match(/budget[^₹\d]*₹?\s*([\d,]+(?:\.\d+)?)/i)
+    || t.match(/([\d,]+(?:\.\d+)?)\s*(?:rs|inr|rupees)/i);
+  if (!m) return undefined;
+  const value = Number(m[1].replaceAll(",", ""));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 // Live ALGO/INR from CoinGecko
