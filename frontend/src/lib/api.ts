@@ -75,9 +75,17 @@ export function startNegotiationStream(
   });
 
   const es = new EventSource(`${SSE_BASE}/freight/negotiate/stream?${params}`);
-  es.addEventListener("market", (e) => onMarket(JSON.parse(e.data)));
-  es.addEventListener("quotes", (e) => onQuotes(JSON.parse(e.data)));
-  es.addEventListener("message", (e) => onMessage(JSON.parse(e.data)));
+  const parseEvent = <T>(event: Event, handler: (value: T) => void) => {
+    try {
+      handler(JSON.parse((event as MessageEvent<string>).data) as T);
+    } catch {
+      es.close();
+      onError(new Event("error"));
+    }
+  };
+  es.addEventListener("market", (e) => parseEvent<LiveMarketData>(e, onMarket));
+  es.addEventListener("quotes", (e) => parseEvent<CarrierQuote[]>(e, onQuotes));
+  es.addEventListener("message", (e) => parseEvent<NegotiationMessage>(e, onMessage));
   es.addEventListener("done", () => { es.close(); onDone(); });
   es.onerror = (e) => { es.close(); onError(e); };
   return es;
