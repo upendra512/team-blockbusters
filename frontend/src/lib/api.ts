@@ -5,6 +5,7 @@ import type {
 } from "./types";
 
 const BASE = "/api";
+const REQUEST_TIMEOUT_MS = 15_000;
 // SSE bypasses the Next.js rewrite proxy directly to avoid response buffering issues.
 const SSE_BASE =
   typeof window !== "undefined"
@@ -28,6 +29,7 @@ export async function sendChatMessage(message: string, sessionId: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, session_id: sessionId }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
   return res.json() as Promise<{
@@ -43,6 +45,7 @@ export async function fetchQuotes(intent: ShipmentIntent) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(intent),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
   return res.json() as Promise<{
@@ -104,6 +107,7 @@ export async function createEscrow(
       negotiation_result: negotiationResult,
       shipment_intent: shipmentIntent,
     }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
   return res.json();
@@ -124,6 +128,7 @@ export async function submitDelivery(
       shipment_intent: shipmentIntent,
       negotiation_result: negotiationResult,
     }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
   return res.json();
@@ -146,6 +151,7 @@ export async function verifyAndRelease(
       negotiation_result: negotiationResult,
       market_data: marketData,
     }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
   return res.json();
