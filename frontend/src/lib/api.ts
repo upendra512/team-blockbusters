@@ -6,6 +6,8 @@ import type {
 
 const BASE = "/api";
 const REQUEST_TIMEOUT_MS = 15_000;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 // SSE bypasses the Next.js rewrite proxy directly to avoid response buffering issues.
 const SSE_BASE =
   typeof window !== "undefined"
@@ -32,12 +34,22 @@ export async function sendChatMessage(message: string, sessionId: string) {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
-  return res.json() as Promise<{
+  const data: unknown = await res.json();
+  if (
+    !isRecord(data) ||
+    typeof data.reply !== "string" ||
+    typeof data.session_id !== "string" ||
+    typeof data.shipment_ready !== "boolean" ||
+    (data.shipment_ready && !isRecord(data.shipment_intent))
+  ) {
+    throw new Error("Chat service returned an invalid response");
+  }
+  return data as unknown as {
     reply: string;
     session_id: string;
     shipment_ready: boolean;
     shipment_intent?: ShipmentIntent;
-  }>;
+  };
 }
 
 export async function fetchQuotes(intent: ShipmentIntent) {
