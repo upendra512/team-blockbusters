@@ -71,8 +71,14 @@ export default function NegotiateView() {
       async () => {
         // Build result
         const msgs   = msgsRef.current;
-        const mkt    = marketRef.current!;
+        const mkt    = marketRef.current;
         const qts    = quotesRef.current;
+        if (!mkt || qts.length === 0) {
+          started.current = false;
+          setPhase("init");
+          toast.error("Negotiation ended before market data and quotes arrived.");
+          return;
+        }
         const last   = [...msgs].reverse().find((m) => m.status === "accept" && m.offer_price_inr);
         const price  = last?.offer_price_inr ?? qts[0]?.price_inr ?? 0;
         const rate   = mkt.algo_inr_rate ?? 18.5;
