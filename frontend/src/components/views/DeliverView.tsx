@@ -50,7 +50,7 @@ export default function DeliverView() {
         addLog("route", `Route: ${res.delivery_receipt.origin_pincode} → ${res.delivery_receipt.destination_pincode} (${res.delivery_receipt.route_distance_km} km)`, "text-outline");
       } catch (e: any) {
         toast.error(e.message || "Delivery submission failed", { id: toastId });
-        setPhase("loaded" as Phase);
+        setPhase("loading");
         addLog("error", "Delivery submission failed", "text-error");
       }
     };
