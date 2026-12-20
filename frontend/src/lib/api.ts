@@ -122,7 +122,16 @@ export async function createEscrow(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
-  return res.json();
+  const data: unknown = await res.json();
+  if (
+    !isRecord(data) ||
+    typeof data.app_id !== "number" || !Number.isSafeInteger(data.app_id) || data.app_id <= 0 ||
+    typeof data.amount_algo !== "number" || !Number.isFinite(data.amount_algo) || data.amount_algo <= 0 ||
+    typeof data.status !== "string"
+  ) {
+    throw new Error("Escrow service returned an invalid response");
+  }
+  return data as unknown as EscrowInfo;
 }
 
 export async function submitDelivery(
