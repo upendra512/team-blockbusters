@@ -82,7 +82,7 @@ export default function NegotiateView() {
         const last   = [...msgs].reverse().find((m) => m.status === "accept" && m.offer_price_inr);
         const price  = last?.offer_price_inr ?? qts[0]?.price_inr ?? 0;
         const rate   = mkt.algo_inr_rate ?? 18.5;
-        const winner = qts.find((q) => q.carrier_id === msgs.find((m) => m.carrier_id)?.carrier_id) ?? qts[0];
+        const winner = qts.find((q) => q.carrier_id === last?.carrier_id) ?? qts[0];
 
         const result: NegotiationResult = {
           agreed: true, final_price_inr: price,
