@@ -19,10 +19,16 @@ async function responseError(res: Response): Promise<Error> {
   const body = await res.text();
   if (!body) return new Error(fallback);
   try {
-    const parsed = JSON.parse(body) as { detail?: string; error?: string; message?: string };
-    return new Error(parsed.detail || parsed.error || parsed.message || fallback);
+    const parsed: unknown = JSON.parse(body);
+    if (isRecord(parsed)) {
+      const message = [parsed.detail, parsed.error, parsed.message]
+        .find((value): value is string => typeof value === "string" && value.trim().length > 0);
+      if (message) return new Error(message.trim().slice(0, 300));
+    }
+    return new Error(fallback);
   } catch {
-    return new Error(body);
+    const message = body.replace(/\s+/g, " ").trim().slice(0, 300);
+    return new Error(message || fallback);
   }
 }
 
