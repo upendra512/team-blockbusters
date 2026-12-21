@@ -60,11 +60,20 @@ export async function fetchQuotes(intent: ShipmentIntent) {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
-  return res.json() as Promise<{
+  const data: unknown = await res.json();
+  if (
+    !isRecord(data) ||
+    !Array.isArray(data.quotes) ||
+    !isRecord(data.market_data) ||
+    typeof data.buyer_analysis !== "string"
+  ) {
+    throw new Error("Quote service returned an invalid response");
+  }
+  return data as unknown as {
     quotes: CarrierQuote[];
     market_data: LiveMarketData;
     buyer_analysis: string;
-  }>;
+  };
 }
 
 export function startNegotiationStream(
