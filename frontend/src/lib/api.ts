@@ -8,6 +8,20 @@ const BASE = "/api";
 const REQUEST_TIMEOUT_MS = 15_000;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+const isPositiveNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const isMarketData = (value: unknown): value is LiveMarketData =>
+  isRecord(value) && isPositiveNumber(value.distance_km) && isPositiveNumber(value.algo_inr_rate);
+const isCarrierQuotes = (value: unknown): value is CarrierQuote[] =>
+  Array.isArray(value) && value.length > 0 && value.every((quote) =>
+    isRecord(quote) && typeof quote.carrier_id === "string" && isPositiveNumber(quote.price_inr)
+  );
+const isNegotiationMessage = (value: unknown): value is NegotiationMessage =>
+  isRecord(value) &&
+  ["buyer", "seller", "system"].includes(String(value.sender)) &&
+  ["offer", "counter", "accept", "info"].includes(String(value.status)) &&
+  typeof value.content === "string";
 // SSE bypasses the Next.js rewrite proxy directly to avoid response buffering issues.
 const SSE_BASE =
   typeof window !== "undefined"
@@ -105,17 +119,23 @@ export function startNegotiationStream(
   });
 
   const es = new EventSource(`${SSE_BASE}/freight/negotiate/stream?${params}`);
-  const parseEvent = <T>(event: Event, handler: (value: T) => void) => {
+  const parseEvent = <T>(
+    event: Event,
+    validator: (value: unknown) => value is T,
+    handler: (value: T) => void,
+  ) => {
     try {
-      handler(JSON.parse((event as MessageEvent<string>).data) as T);
+      const value: unknown = JSON.parse((event as MessageEvent<string>).data);
+      if (!validator(value)) throw new Error("Invalid negotiation event");
+      handler(value);
     } catch {
       es.close();
       onError(new Event("error"));
     }
   };
-  es.addEventListener("market", (e) => parseEvent<LiveMarketData>(e, onMarket));
-  es.addEventListener("quotes", (e) => parseEvent<CarrierQuote[]>(e, onQuotes));
-  es.addEventListener("message", (e) => parseEvent<NegotiationMessage>(e, onMessage));
+  es.addEventListener("market", (e) => parseEvent(e, isMarketData, onMarket));
+  es.addEventListener("quotes", (e) => parseEvent(e, isCarrierQuotes, onQuotes));
+  es.addEventListener("message", (e) => parseEvent(e, isNegotiationMessage, onMessage));
   es.addEventListener("done", () => { es.close(); onDone(); });
   es.onerror = (e) => { es.close(); onError(e); };
   return es;
