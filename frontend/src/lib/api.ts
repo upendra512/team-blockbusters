@@ -195,5 +195,19 @@ export async function verifyAndRelease(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
-  return res.json();
+  const data: unknown = await res.json();
+  const verification = isRecord(data) && data.verification;
+  if (
+    !isRecord(data) ||
+    !isRecord(verification) ||
+    typeof verification.passed !== "boolean" ||
+    typeof verification.score !== "number" || !Number.isSafeInteger(verification.score) ||
+    !Array.isArray(verification.checks) ||
+    typeof data.released !== "boolean" ||
+    (data.release_tx_id !== undefined && typeof data.release_tx_id !== "string") ||
+    (data.refund_tx_id !== undefined && typeof data.refund_tx_id !== "string")
+  ) {
+    throw new Error("Verification service returned an invalid response");
+  }
+  return data as unknown as VerifyReleaseResponse;
 }
