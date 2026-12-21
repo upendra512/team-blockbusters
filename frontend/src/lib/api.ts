@@ -161,7 +161,18 @@ export async function submitDelivery(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw await responseError(res);
-  return res.json();
+  const data: unknown = await res.json();
+  if (
+    !isRecord(data) ||
+    !isRecord(data.delivery_receipt) ||
+    typeof data.delivery_receipt.truck_number !== "string" ||
+    typeof data.delivery_receipt.driver_name !== "string" ||
+    typeof data.delivery_hash !== "string" || !data.delivery_hash ||
+    typeof data.tx_id !== "string" || !data.tx_id
+  ) {
+    throw new Error("Delivery service returned an invalid response");
+  }
+  return data as unknown as DeliverResponse;
 }
 
 export async function verifyAndRelease(
