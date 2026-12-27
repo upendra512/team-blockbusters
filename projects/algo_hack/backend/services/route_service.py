@@ -4,6 +4,7 @@ Converts Indian pincodes → geocoordinates via Nominatim, then fetches road dis
 """
 import httpx
 import math
+import re
 from backend.config import settings
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
@@ -103,5 +104,7 @@ def _coords_distance_km(c1: tuple, c2: tuple) -> float:
 
 def _haversine_fallback(pin1: str, pin2: str) -> float:
     """Very rough distance using first 2 digits of pincode as zone proxy."""
+    if any(not isinstance(pin, str) or re.fullmatch(r"[1-9]\d{5}", pin) is None for pin in (pin1, pin2)):
+        raise ValueError("pincodes must be six-digit Indian postal codes")
     z1, z2 = int(pin1[:2]), int(pin2[:2])
     return abs(z1 - z2) * 45 + 200  # rough km estimate

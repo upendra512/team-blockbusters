@@ -3,7 +3,7 @@ import unittest
 
 from backend.services.coingecko_service import inr_to_micro_algo, micro_algo_to_inr
 from backend.services.fuel_service import BASELINE_DIESEL_INR, compute_fuel_adjustment_factor
-from backend.services.route_service import _coords_distance_km
+from backend.services.route_service import _coords_distance_km, _haversine_fallback
 
 
 class CoinConversionTests(unittest.TestCase):
@@ -38,6 +38,11 @@ class RouteDistanceTests(unittest.TestCase):
         for first in ((91, 0), (0, 181), (math.nan, 0), (0,), (True, 0)):
             with self.subTest(first=first), self.assertRaises(ValueError):
                 _coords_distance_km(first, (0, 0))
+
+    def test_pincode_fallback_rejects_malformed_codes(self):
+        for value in ("", "12345", "012345", "12345x", 123456):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "six-digit"):
+                _haversine_fallback(value, "721302")
 
 
 if __name__ == "__main__":
