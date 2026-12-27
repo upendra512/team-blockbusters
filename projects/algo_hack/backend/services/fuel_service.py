@@ -6,6 +6,7 @@ Falls back to PPAC-sourced static value (updated monthly in India).
 """
 import httpx
 import re
+import math
 
 FALLBACK_DIESEL_INR = 89.62  # last known Delhi diesel price (April 2026)
 BASELINE_DIESEL_INR = 89.62  # baseline used when carrier rates were calibrated
@@ -47,6 +48,8 @@ def compute_fuel_adjustment_factor(current_price: float) -> float:
     Returns a multiplier to adjust carrier rates based on current vs baseline diesel.
     Example: if diesel is 5% higher than baseline, rates increase 3% (fuel ≈ 60% of cost).
     """
+    if not isinstance(current_price, (int, float)) or isinstance(current_price, bool) or not math.isfinite(current_price) or current_price <= 0:
+        raise ValueError("diesel price must be a positive finite number")
     price_change_pct = (current_price - BASELINE_DIESEL_INR) / BASELINE_DIESEL_INR
     cost_impact = price_change_pct * 0.60  # fuel ≈ 60% of freight cost
     return 1.0 + cost_impact

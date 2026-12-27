@@ -2,6 +2,7 @@ import math
 import unittest
 
 from backend.services.coingecko_service import inr_to_micro_algo, micro_algo_to_inr
+from backend.services.fuel_service import BASELINE_DIESEL_INR, compute_fuel_adjustment_factor
 
 
 class CoinConversionTests(unittest.TestCase):
@@ -16,6 +17,16 @@ class CoinConversionTests(unittest.TestCase):
         for amount, rate in ((-1, 18.5), (True, 18.5), (1, math.inf)):
             with self.subTest(amount=amount, rate=rate), self.assertRaises(ValueError):
                 micro_algo_to_inr(amount, rate)
+
+
+class FuelAdjustmentTests(unittest.TestCase):
+    def test_baseline_price_has_neutral_adjustment(self):
+        self.assertEqual(compute_fuel_adjustment_factor(BASELINE_DIESEL_INR), 1.0)
+
+    def test_adjustment_rejects_invalid_prices(self):
+        for value in (0, -1, math.nan, math.inf, True, "89.62"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                compute_fuel_adjustment_factor(value)
 
 
 if __name__ == "__main__":
