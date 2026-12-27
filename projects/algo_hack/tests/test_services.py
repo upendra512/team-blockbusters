@@ -3,6 +3,7 @@ import unittest
 
 from backend.services.coingecko_service import inr_to_micro_algo, micro_algo_to_inr
 from backend.services.fuel_service import BASELINE_DIESEL_INR, compute_fuel_adjustment_factor
+from backend.services.route_service import _coords_distance_km
 
 
 class CoinConversionTests(unittest.TestCase):
@@ -27,6 +28,16 @@ class FuelAdjustmentTests(unittest.TestCase):
         for value in (0, -1, math.nan, math.inf, True, "89.62"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 compute_fuel_adjustment_factor(value)
+
+
+class RouteDistanceTests(unittest.TestCase):
+    def test_coordinate_distance_is_zero_for_same_point(self):
+        self.assertEqual(_coords_distance_km((22.57, 88.36), (22.57, 88.36)), 0)
+
+    def test_coordinate_distance_rejects_invalid_coordinates(self):
+        for first in ((91, 0), (0, 181), (math.nan, 0), (0,), (True, 0)):
+            with self.subTest(first=first), self.assertRaises(ValueError):
+                _coords_distance_km(first, (0, 0))
 
 
 if __name__ == "__main__":

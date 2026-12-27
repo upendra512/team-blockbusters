@@ -3,6 +3,7 @@ Route Service — OpenRouteService API for live distance calculation.
 Converts Indian pincodes → geocoordinates via Nominatim, then fetches road distance.
 """
 import httpx
+import math
 from backend.config import settings
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
@@ -86,7 +87,12 @@ async def get_road_distance(
 
 
 def _coords_distance_km(c1: tuple, c2: tuple) -> float:
-    import math
+    if not all(isinstance(coords, (tuple, list)) and len(coords) == 2 for coords in (c1, c2)):
+        raise ValueError("coordinates must be latitude/longitude pairs")
+    if not all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) for value in (*c1, *c2)):
+        raise ValueError("coordinates must contain finite numeric values")
+    if any(abs(coords[0]) > 90 or abs(coords[1]) > 180 for coords in (c1, c2)):
+        raise ValueError("coordinates are outside latitude/longitude bounds")
     R = 6371
     lat1, lon1 = math.radians(c1[0]), math.radians(c1[1])
     lat2, lon2 = math.radians(c2[0]), math.radians(c2[1])
