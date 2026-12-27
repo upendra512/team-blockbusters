@@ -13,14 +13,23 @@ COINGECKO_URL = (
 FALLBACK_ALGO_INR = 18.5  # fallback if API unavailable
 
 
+def _validated_rate(payload) -> float:
+    try:
+        rate = float(payload["algorand"]["inr"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("CoinGecko response is missing a numeric ALGO/INR rate") from exc
+    if not math.isfinite(rate) or rate <= 0:
+        raise ValueError("CoinGecko ALGO/INR rate must be positive and finite")
+    return rate
+
+
 async def get_algo_inr_rate() -> float:
     """Returns live ALGO price in INR."""
     try:
         async with httpx.AsyncClient(timeout=5) as client:
             resp = await client.get(COINGECKO_URL)
             data = resp.json()
-            rate = data["algorand"]["inr"]
-            return float(rate)
+            return _validated_rate(data)
     except Exception:
         return FALLBACK_ALGO_INR
 

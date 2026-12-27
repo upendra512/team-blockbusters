@@ -1,12 +1,17 @@
 import math
 import unittest
 
-from backend.services.coingecko_service import inr_to_micro_algo, micro_algo_to_inr
+from backend.services.coingecko_service import _validated_rate, inr_to_micro_algo, micro_algo_to_inr
 from backend.services.fuel_service import BASELINE_DIESEL_INR, compute_fuel_adjustment_factor
 from backend.services.route_service import _coords_distance_km, _haversine_fallback
 
 
 class CoinConversionTests(unittest.TestCase):
+    def test_coingecko_rate_contract_is_validated(self):
+        self.assertEqual(_validated_rate({"algorand": {"inr": "18.5"}}), 18.5)
+        for payload in ({}, {"algorand": {}}, {"algorand": {"inr": 0}}, {"algorand": {"inr": math.nan}}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                _validated_rate(payload)
     def test_round_trip_conversion(self):
         micro = inr_to_micro_algo(185, 18.5)
         self.assertEqual(micro_algo_to_inr(micro, 18.5), 185)
